@@ -16,7 +16,7 @@ fun HomeScreen(
     uiState: HomeUiState,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
+    onRefresh: () -> Unit,
     onStudentClick: (Int) -> Unit,
     onRetry: () -> Unit,
     onOpenProfile: () -> Unit,
@@ -43,12 +43,14 @@ fun HomeScreen(
                 singleLine = true,
                 modifier = Modifier.weight(1f)
             )
-            Button(onClick = onSearch) { Text("Cari") }
+            Button(onClick = onRefresh) { Text("Refresh") }
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
-                uiState.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                uiState.isLoading -> {
+                    CircularProgressIndicator(Modifier.align(Alignment.Center))
+                }
                 uiState.errorMessage != null -> {
                     Column(
                         modifier = Modifier.align(Alignment.Center),

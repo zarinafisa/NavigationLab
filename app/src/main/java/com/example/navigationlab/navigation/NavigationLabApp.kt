@@ -2,7 +2,9 @@ package com.example.navigationlab.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -45,19 +47,22 @@ fun NavigationLabApp() {
                 factory = HomeViewModel.factory(repository)
             )
 
+            val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+            val searchQuery by homeViewModel.searchQuery.collectAsStateWithLifecycle()
+
             HomeScreen(
-                uiState = homeViewModel.uiState,
-                searchQuery = homeViewModel.searchQuery,
+                uiState = uiState,
+                searchQuery = searchQuery,
                 onSearchQueryChange = homeViewModel::onSearchQueryChange,
-                onSearch = homeViewModel::search,
-                onStudentClick = { id ->
-                    navController.navigate(Routes.detail(id))
-                },
-                onRetry = homeViewModel::search,
+                onRefresh = homeViewModel::refresh,
+                onStudentClick = { id -> navController.navigate(Routes.detail(id)) },
+                onRetry = homeViewModel::retry,
                 onOpenProfile = { navController.navigate(Routes.PROFILE) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) }
             )
         }
+
+        // Detail Destination
         composable(
             route = Routes.DETAIL,
             arguments = listOf(
@@ -74,30 +79,26 @@ fun NavigationLabApp() {
                 factory = DetailViewModel.factory(repository)
             )
 
+            val detailUiState by detailViewModel.uiState.collectAsStateWithLifecycle()
+
             LaunchedEffect(studentId) {
                 detailViewModel.loadStudent(studentId)
             }
 
             DetailScreen(
-                uiState = detailViewModel.uiState,
+                uiState = detailUiState,
                 onBack = {
                     navController.popBackStack()
                 }
             )
         }
+
         composable(Routes.PROFILE) {
-            ProfileScreen(
-                onBack = {
-                    navController.popBackStack()
-                }
-            )
+            ProfileScreen(onBack = { navController.popBackStack() })
         }
+
         composable(Routes.ABOUT) {
-            AboutScreen(
-                onBack = {
-                    navController.popBackStack()
-                }
-            )
+            AboutScreen(onBack = { navController.popBackStack() })
         }
     }
 }
