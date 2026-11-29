@@ -1,6 +1,6 @@
-# NavigationLab: Modul Praktikum 07
+# NavigationLab: Modul Praktikum 08
 
-**Mengambil Data Eksternal dengan REST API & Retrofit**
+**Asynchronous Programming dengan Kotlin Coroutines & Flow**
 
 Pemrograman Aplikasi Perangkat Bergerak (CIF62041), TIF-D
 Fakultas Ilmu Komputer, Universitas Brawijaya, 2026
@@ -14,36 +14,83 @@ Fakultas Ilmu Komputer, Universitas Brawijaya, 2026
 
 ## Deskripsi
 
-Project ini melanjutkan **NavigationLab** dari Modul 06. Sumber data in-memory (`StudentLocalDataSource`) diganti dengan layanan REST API eksternal [DummyJSON](https://dummyjson.com/docs/users) menggunakan **Retrofit** dan **Gson**. Aplikasi mengambil JSON melalui HTTP, memetakannya ke DTO, mengubahnya menjadi model aplikasi, lalu menampilkannya di Jetpack Compose lengkap dengan kondisi *loading*, *success*, dan *error*.
+Project ini melanjutkan **NavigationLab** dari Modul 07. Implementasi REST API yang sebelumnya memakai Retrofit callback (`Call.enqueue`) di-refactor menjadi **suspend function**, coroutine di ViewModel (`viewModelScope`), dan **StateFlow** sebagai state holder. Pencarian dibuat reaktif memakai operator Flow, dan state dikoleksi secara lifecycle-aware di Jetpack Compose.
 
 ## Fitur
 
-- Menampilkan daftar 10 profil dari endpoint `GET /users?limit=10`
-- Detail profil (nama, email, university) dari `GET /users/{id}`
-- Loading indicator saat data diminta
-- Error state dengan tombol **Coba Lagi** saat koneksi gagal (tanpa crash)
-- **Pencarian profil** lewat TextField + tombol **Cari** (`GET /users/search?q=...`)
-- Query kosong + tombol Cari memuat ulang daftar awal
+- Data awal dari `GET /users?limit=10`, detail dari `GET /users/{id}`
+- Pencarian reaktif otomatis setelah pengguna berhenti mengetik (debounce 500 ms)
+- Query kosong memuat kembali daftar awal
+- Tombol **Refresh** (mengulang request sesuai query aktif)
+- Loading, success, dan error state dengan tombol **Coba Lagi**
 - Navigasi Home → Detail → Back, serta Profile dan About tetap berfungsi
+
+## Perubahan Utama dari Modul 07
+
+| Komponen | Modul 07 | Modul 08 |
+|---|---|---|
+| `StudentApiService` | `fun ...: Call<T>` | `suspend fun ...: T` |
+| Remote data source & repository | callback | `suspend function` |
+| ViewModel state | `mutableStateOf` | `MutableStateFlow` → `StateFlow` |
+| Menjalankan async | `enqueue` | `viewModelScope.launch` |
+| Membaca state di Compose | langsung | `collectAsStateWithLifecycle()` |
+| Pencarian | tombol Cari | `debounce` + `distinctUntilChanged` + `collectLatest` |
 
 ## Arsitektur
 
 ```
 Compose UI → ViewModel → Repository → Remote Data Source → REST API
-(HomeScreen)  (HomeViewModel)  (DefaultStudentRepository)  (StudentRemoteDataSource)  (Retrofit + Gson)
+ (collectAsStateWithLifecycle)  (viewModelScope + StateFlow)  (suspend)  (Retrofit suspend)
 ```
 
-UI hanya merender state dan mengirim event. ViewModel meminta data lewat repository. Repository memetakan DTO menjadi model `Student`. Detail teknis Retrofit hanya berada di layer `data/remote`, tidak ada di composable.
+Alur pencarian reaktif:
+
+```
+searchQuery (StateFlow) → debounce(500) → distinctUntilChanged → collectLatest → repository → HomeUiState
+```
 
 ## Struktur Package
 
 ```
 com.example.navigationlab/
 ├── data/
-│   ├── model/
-│   │   └── Student.kt
+│   ├── model/Student.kt
 │   ├── remote/
-│   │   ├── dto/
-│   │   │   ├── UserDto.kt
-│   │   │   └── UserResponse.kt
-│
+│   │   ├── dto/ (UserDto.kt, UserResponse.kt)
+│   │   ├── RetrofitClient.kt
+│   │   ├── StudentApiService.kt
+│   │   └── StudentRemoteDataSource.kt
+│   └── repository/ (StudentRepository.kt, DefaultStudentRepository.kt)
+├── navigation/NavigationLabApp.kt
+├── ui/
+│   ├── detail/ (DetailUiState.kt, DetailViewModel.kt)
+│   ├── home/ (HomeUiState.kt, HomeViewModel.kt)
+│   └── screen/ (HomeScreen, DetailScreen, ProfileScreen, AboutScreen)
+├── Routes.kt
+└── MainActivity.kt
+```
+
+## Teknologi
+
+- Kotlin, Jetpack Compose (Material 3), Navigation Compose
+- Retrofit 3.0.0 (suspend) + Gson
+- Kotlin Coroutines, `StateFlow`, Flow operators
+- Lifecycle `viewmodel-compose` dan `runtime-compose` 2.11.1
+
+## Cara Menjalankan
+
+1. Buka project di Android Studio, lakukan **Gradle Sync**.
+2. Jalankan pada emulator/perangkat yang terhubung internet.
+
+## Pengujian
+
+- [x] Retrofit service tidak lagi mengembalikan `Call<T>`
+- [x] Remote data source dan repository memakai suspend function
+- [x] ViewModel memakai `viewModelScope.launch`
+- [x] `MutableStateFlow` private, UI menerima `StateFlow`
+- [x] Home dan Detail memakai `collectAsStateWithLifecycle()`
+- [x] Data awal API tampil; error state muncul saat internet mati; retry tanpa crash
+- [x] Pencarian berjalan otomatis setelah debounce; query kosong memuat daftar awal
+- [x] Klik hasil membuka Detail yang benar; back stack tetap benar
+
+##
