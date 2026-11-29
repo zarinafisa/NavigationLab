@@ -9,6 +9,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.example.navigationlab.ui.theme.NavigationLabTheme
 import android.util.Log
+import com.example.navigationlab.navigation.NavigationLabApp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
