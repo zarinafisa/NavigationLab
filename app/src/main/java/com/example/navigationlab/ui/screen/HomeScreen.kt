@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.navigationlab.ui.home.HomeUiState
@@ -13,7 +14,11 @@ import com.example.navigationlab.ui.home.HomeUiState
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
     onStudentClick: (Int) -> Unit,
+    onRetry: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenAbout: () -> Unit
 ) {
@@ -26,20 +31,48 @@ fun HomeScreen(
         Text("Home", style = MaterialTheme.typography.headlineMedium)
         Text("Daftar Mahasiswa", style = MaterialTheme.typography.titleMedium)
 
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            items(uiState.students, key = { it.id }) { student ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onStudentClick(student.id) }
-                ) {
-                    Text(
-                        text = "${student.id} - ${student.name}",
-                        modifier = Modifier.padding(16.dp)
-                    )
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchQueryChange,
+                label = { Text("Cari profil") },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            Button(onClick = onSearch) { Text("Cari") }
+        }
+
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                uiState.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                uiState.errorMessage != null -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(uiState.errorMessage)
+                        Button(onClick = onRetry) { Text("Coba Lagi") }
+                    }
+                }
+                else -> {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(uiState.students, key = { it.id }) { student ->
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onStudentClick(student.id) }
+                            ) {
+                                Text(
+                                    text = "${student.id} - ${student.name}",
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

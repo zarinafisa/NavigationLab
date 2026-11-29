@@ -9,9 +9,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+
 import com.example.navigationlab.Routes
+import com.example.navigationlab.data.remote.RetrofitClient
+import com.example.navigationlab.data.remote.StudentRemoteDataSource
 import com.example.navigationlab.data.repository.DefaultStudentRepository
-import com.example.navigationlab.data.source.StudentLocalDataSource
+
 import com.example.navigationlab.ui.detail.DetailViewModel
 import com.example.navigationlab.ui.home.HomeViewModel
 import com.example.navigationlab.ui.screen.AboutScreen
@@ -21,8 +24,12 @@ import com.example.navigationlab.ui.screen.ProfileScreen
 
 @Composable
 fun NavigationLabApp() {
-    val dataSource = remember { StudentLocalDataSource() }
-    val repository = remember { DefaultStudentRepository(dataSource) }
+
+    val remoteDataSource = remember {
+        StudentRemoteDataSource(RetrofitClient.apiService)
+    }
+
+    val repository = remember { DefaultStudentRepository(remoteDataSource) }
 
     val navController = rememberNavController()
 
@@ -30,28 +37,38 @@ fun NavigationLabApp() {
         navController = navController,
         startDestination = Routes.HOME
     ) {
+
+        // Home Destination
         composable(Routes.HOME) {
+
             val homeViewModel: HomeViewModel = viewModel(
                 factory = HomeViewModel.factory(repository)
             )
 
             HomeScreen(
                 uiState = homeViewModel.uiState,
+                searchQuery = homeViewModel.searchQuery,
+                onSearchQueryChange = homeViewModel::onSearchQueryChange,
+                onSearch = homeViewModel::search,
                 onStudentClick = { id ->
                     navController.navigate(Routes.detail(id))
                 },
+                onRetry = homeViewModel::search,
                 onOpenProfile = { navController.navigate(Routes.PROFILE) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) }
             )
         }
-
         composable(
             route = Routes.DETAIL,
             arguments = listOf(
-                navArgument("studentId") { type = NavType.IntType }
+                navArgument("studentId") {
+                    type = NavType.IntType
+                }
             )
         ) { backStackEntry ->
-            val studentId = backStackEntry.arguments?.getInt("studentId") ?: -1
+
+            val studentId =
+                backStackEntry.arguments?.getInt("studentId") ?: -1
 
             val detailViewModel: DetailViewModel = viewModel(
                 factory = DetailViewModel.factory(repository)
@@ -63,16 +80,24 @@ fun NavigationLabApp() {
 
             DetailScreen(
                 uiState = detailViewModel.uiState,
-                onBack = { navController.popBackStack() }
+                onBack = {
+                    navController.popBackStack()
+                }
             )
         }
-
         composable(Routes.PROFILE) {
-            ProfileScreen(onBack = { navController.popBackStack() })
+            ProfileScreen(
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
         }
-
         composable(Routes.ABOUT) {
-            AboutScreen(onBack = { navController.popBackStack() })
+            AboutScreen(
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
         }
     }
 }

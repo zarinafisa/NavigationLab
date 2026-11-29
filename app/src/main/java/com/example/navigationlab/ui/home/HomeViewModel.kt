@@ -14,12 +14,39 @@ class HomeViewModel(
     var uiState by mutableStateOf(HomeUiState())
         private set
 
-    init {
-        loadStudents()
+    var searchQuery by mutableStateOf("")
+        private set
+    fun onSearchQueryChange(query: String) {
+        searchQuery = query
     }
 
     fun loadStudents() {
-        uiState = HomeUiState(students = repository.getStudents())
+        uiState = uiState.copy(isLoading = true, errorMessage = null)
+        repository.getStudents { result ->
+            result
+                .onSuccess { data -> uiState = HomeUiState(students = data) }
+                .onFailure { error ->
+                    uiState = HomeUiState(
+                        errorMessage = error.message ?: "Gagal mengambil data"
+                    )
+                }
+        }
+    }
+
+    fun search() {
+        val query = searchQuery.trim()
+        if (query.isEmpty()) {
+            loadStudents()
+            return
+        }
+        uiState = uiState.copy(isLoading = true, errorMessage = null)
+        repository.searchStudents(query) { result ->
+            result
+                .onSuccess { data -> uiState = HomeUiState(students = data) }
+                .onFailure { error ->
+                    uiState = HomeUiState(errorMessage = error.message ?: "Pencarian gagal")
+                }
+        }
     }
 
     companion object {
