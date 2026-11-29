@@ -1,6 +1,6 @@
-# NavigationLab: Modul Praktikum 08
+# NavigationLab: Modul Praktikum 09
 
-**Asynchronous Programming dengan Kotlin Coroutines & Flow**
+**Penyimpanan Data Lokal dengan DataStore & Room**
 
 Pemrograman Aplikasi Perangkat Bergerak (CIF62041), TIF-D
 Fakultas Ilmu Komputer, Universitas Brawijaya, 2026
@@ -14,39 +14,35 @@ Fakultas Ilmu Komputer, Universitas Brawijaya, 2026
 
 ## Deskripsi
 
-Project ini melanjutkan **NavigationLab** dari Modul 07. Implementasi REST API yang sebelumnya memakai Retrofit callback (`Call.enqueue`) di-refactor menjadi **suspend function**, coroutine di ViewModel (`viewModelScope`), dan **StateFlow** sebagai state holder. Pencarian dibuat reaktif memakai operator Flow, dan state dikoleksi secara lifecycle-aware di Jetpack Compose.
+Project ini melanjutkan **NavigationLab** dari Modul 08 dengan dua bentuk penyimpanan lokal:
+
+- **Preferences DataStore** untuk preferensi sederhana (query pencarian terakhir dan urutan daftar)
+- **Room Database** untuk data terstruktur (daftar mahasiswa favorit)
+
+Arsitektur tetap UI → ViewModel → Repository → Data Source, sehingga detail penyimpanan tidak bocor ke composable.
 
 ## Fitur
 
-- Data awal dari `GET /users?limit=10`, detail dari `GET /users/{id}`
-- Pencarian reaktif otomatis setelah pengguna berhenti mengetik (debounce 500 ms)
-- Query kosong memuat kembali daftar awal
-- Tombol **Refresh** (mengulang request sesuai query aktif)
-- Loading, success, dan error state dengan tombol **Coba Lagi**
-- Navigasi Home → Detail → Back, serta Profile dan About tetap berfungsi
+- Query pencarian terakhir tersimpan dan dipulihkan setelah aplikasi dibuka kembali (DataStore)
+- Preferensi **sortAscending** (urutkan A-Z / Z-A) yang bertahan setelah restart (DataStore)
+- Tombol **Simpan ke Favorit / Hapus dari Favorit** pada Detail (Room)
+- Status favorit berubah reaktif lewat Flow
+- **FavoritesScreen** menampilkan daftar favorit (nama dan email), otomatis berubah saat favorit ditambah/dihapus
+- Menekan item favorit membuka Detail mahasiswa terkait
+- REST API, coroutine, search, retry, dan navigasi dari modul sebelumnya tetap berfungsi
 
-## Perubahan Utama dari Modul 07
+## DataStore vs Room
 
-| Komponen | Modul 07 | Modul 08 |
+| | Preferences DataStore | Room |
 |---|---|---|
-| `StudentApiService` | `fun ...: Call<T>` | `suspend fun ...: T` |
-| Remote data source & repository | callback | `suspend function` |
-| ViewModel state | `mutableStateOf` | `MutableStateFlow` → `StateFlow` |
-| Menjalankan async | `enqueue` | `viewModelScope.launch` |
-| Membaca state di Compose | langsung | `collectAsStateWithLifecycle()` |
-| Pencarian | tombol Cari | `debounce` + `distinctUntilChanged` + `collectLatest` |
+| Cocok untuk | Data kecil key-value (query terakhir, tema, flag) | Data terstruktur, query, daftar |
+| Di project ini | `last_search_query`, `sort_ascending` | tabel `favorite_students` |
 
 ## Arsitektur
 
 ```
-Compose UI → ViewModel → Repository → Remote Data Source → REST API
- (collectAsStateWithLifecycle)  (viewModelScope + StateFlow)  (suspend)  (Retrofit suspend)
-```
-
-Alur pencarian reaktif:
-
-```
-searchQuery (StateFlow) → debounce(500) → distinctUntilChanged → collectLatest → repository → HomeUiState
+Compose UI → ViewModel (StateFlow) → Repository → Preferences DataStore
+                                                 → Room (DAO + Database)
 ```
 
 ## Struktur Package
@@ -54,43 +50,57 @@ searchQuery (StateFlow) → debounce(500) → distinctUntilChanged → collectLa
 ```
 com.example.navigationlab/
 ├── data/
-│   ├── model/Student.kt
-│   ├── remote/
-│   │   ├── dto/ (UserDto.kt, UserResponse.kt)
-│   │   ├── RetrofitClient.kt
-│   │   ├── StudentApiService.kt
-│   │   └── StudentRemoteDataSource.kt
-│   └── repository/ (StudentRepository.kt, DefaultStudentRepository.kt)
+│   ├── local/ (FavoriteStudentEntity, FavoriteStudentDao, AppDatabase)
+│   ├── preferences/ (UserPreferencesDataStore, UserPreferencesRepository)
+│   ├── model/, remote/
+│   └── repository/ (StudentRepository, DefaultStudentRepository, FavoriteRepository)
 ├── navigation/NavigationLabApp.kt
 ├── ui/
-│   ├── detail/ (DetailUiState.kt, DetailViewModel.kt)
-│   ├── home/ (HomeUiState.kt, HomeViewModel.kt)
-│   └── screen/ (HomeScreen, DetailScreen, ProfileScreen, AboutScreen)
+│   ├── detail/ (DetailUiState, DetailViewModel)
+│   ├── favorites/FavoritesViewModel.kt
+│   ├── home/ (HomeUiState, HomeViewModel)
+│   └── screen/ (Home, Detail, Favorites, Profile, About)
 ├── Routes.kt
 └── MainActivity.kt
 ```
 
 ## Teknologi
 
-- Kotlin, Jetpack Compose (Material 3), Navigation Compose
-- Retrofit 3.0.0 (suspend) + Gson
-- Kotlin Coroutines, `StateFlow`, Flow operators
-- Lifecycle `viewmodel-compose` dan `runtime-compose` 2.11.1
+- Kotlin, Jetpack Compose, Navigation Compose, Coroutines & Flow
+- Retrofit + Gson (DummyJSON)
+- Preferences DataStore 1.3.0
+- Room 2.8.5 + KSP
 
 ## Cara Menjalankan
 
-1. Buka project di Android Studio, lakukan **Gradle Sync**.
-2. Jalankan pada emulator/perangkat yang terhubung internet.
+1. Buka project di Android Studio, lakukan **Gradle Sync** (plugin KSP sudah dipasang).
+2. Jalankan pada emulator/perangkat.
+3. Cek database di **App Inspection → Database Inspector → navigation_lab.db**, tabel `favorite_students`.
 
 ## Pengujian
 
-- [x] Retrofit service tidak lagi mengembalikan `Call<T>`
-- [x] Remote data source dan repository memakai suspend function
-- [x] ViewModel memakai `viewModelScope.launch`
-- [x] `MutableStateFlow` private, UI menerima `StateFlow`
-- [x] Home dan Detail memakai `collectAsStateWithLifecycle()`
-- [x] Data awal API tampil; error state muncul saat internet mati; retry tanpa crash
-- [x] Pencarian berjalan otomatis setelah debounce; query kosong memuat daftar awal
-- [x] Klik hasil membuka Detail yang benar; back stack tetap benar
+| No | Skenario | Hasil |
+|---|---|---|
+| 1 | Buka app setelah query tersimpan | Query terakhir muncul kembali |
+| 2 | Simpan mahasiswa sebagai favorit | `isFavorite` menjadi true |
+| 3 | Restart aplikasi | Data favorit tetap ada |
+| 4 | Hapus dari favorit | Baris Room hilang, status false |
+| 5 | Buka Database Inspector | Tabel `favorite_students` terlihat |
+| 6 | Internet dimatikan | Data Room tetap ada, request API masuk error state |
+| 7 | Navigasi Home → Detail → Back | Back stack tetap benar |
 
-##
+## Tugas Akhir Praktikum
+
+- Route `favorites` dan `FavoritesScreen` (nama dan email) dari Room lewat `FavoritesViewModel` dan `StateFlow`
+- Menekan item membuka Detail; menghapus favorit dari Detail otomatis mengubah FavoritesScreen
+- Preferensi tambahan `sortAscending` di DataStore, bertahan setelah restart
+- Tidak ada akses DAO/DataStore langsung dari composable
+
+## Troubleshooting Singkat
+
+| Gejala | Pemeriksaan |
+|---|---|
+| `Unresolved reference 'ksp'` | Pasang plugin KSP di 3 file Gradle |
+| `Cannot find implementation for AppDatabase` | Cek `ksp(...)` aktif, lalu Rebuild |
+| Query tidak kembali | Baca `lastSearchQuery.first()` saat init |
+| Favorit tidak berubah di UI | DAO harus mengembalikan Flow dan ViewModel collect |

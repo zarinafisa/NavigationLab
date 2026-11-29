@@ -15,10 +15,13 @@ import com.example.navigationlab.ui.home.HomeUiState
 fun HomeScreen(
     uiState: HomeUiState,
     searchQuery: String,
+    sortAscending: Boolean,
     onSearchQueryChange: (String) -> Unit,
+    onToggleSort: () -> Unit,
     onRefresh: () -> Unit,
     onStudentClick: (Int) -> Unit,
     onRetry: () -> Unit,
+    onOpenFavorites: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenAbout: () -> Unit
 ) {
@@ -44,6 +47,18 @@ fun HomeScreen(
                 modifier = Modifier.weight(1f)
             )
             Button(onClick = onRefresh) { Text("Refresh") }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                if (sortAscending) "Urutan: A-Z" else "Urutan: Z-A",
+                modifier = Modifier.weight(1f)
+            )
+            Switch(checked = sortAscending, onCheckedChange = { onToggleSort() })
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -79,6 +94,7 @@ fun HomeScreen(
             }
         }
 
+        Button(onClick = onOpenFavorites) { Text("Buka Favorit") }
         OutlinedButton(onClick = onOpenProfile) { Text("Buka Profile") }
         OutlinedButton(onClick = onOpenAbout) { Text("Buka About") }
     }

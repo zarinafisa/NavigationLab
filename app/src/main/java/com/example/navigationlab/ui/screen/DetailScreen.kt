@@ -10,10 +10,13 @@ import com.example.navigationlab.ui.detail.DetailUiState
 @Composable
 fun DetailScreen(
     uiState: DetailUiState,
+    onToggleFavorite: () -> Unit,
     onBack: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Detail Student", style = MaterialTheme.typography.headlineMedium)
@@ -26,6 +29,13 @@ fun DetailScreen(
                 Text(data.name, style = MaterialTheme.typography.headlineSmall)
                 Text("Email: ${data.email}")
                 Text("University: ${data.university}")
+
+                Button(onClick = onToggleFavorite) {
+                    Text(
+                        if (uiState.isFavorite) "Hapus dari Favorit"
+                        else "Simpan ke Favorit"
+                    )
+                }
             }
         }
 
