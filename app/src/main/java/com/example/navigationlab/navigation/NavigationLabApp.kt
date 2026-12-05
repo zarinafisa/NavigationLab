@@ -12,9 +12,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.google.android.gms.location.LocationServices
 
 import com.example.navigationlab.Routes
 import com.example.navigationlab.data.local.DatabaseProvider
+import com.example.navigationlab.data.location.DefaultLocationRepository
 import com.example.navigationlab.data.preferences.UserPreferencesRepository
 import com.example.navigationlab.data.remote.RetrofitClient
 import com.example.navigationlab.data.remote.StudentRemoteDataSource
@@ -24,10 +26,12 @@ import com.example.navigationlab.data.repository.FavoriteRepository
 import com.example.navigationlab.ui.detail.DetailViewModel
 import com.example.navigationlab.ui.favorites.FavoritesViewModel
 import com.example.navigationlab.ui.home.HomeViewModel
+import com.example.navigationlab.ui.location.LocationViewModel
 import com.example.navigationlab.ui.screen.AboutScreen
 import com.example.navigationlab.ui.screen.DetailScreen
 import com.example.navigationlab.ui.screen.FavoritesScreen
 import com.example.navigationlab.ui.screen.HomeScreen
+import com.example.navigationlab.ui.screen.LocationScreen
 import com.example.navigationlab.ui.screen.ProfileScreen
 
 @Composable
@@ -46,6 +50,15 @@ fun NavigationLabApp() {
     val favoriteRepository = remember {
         FavoriteRepository(
             DatabaseProvider.getDatabase(context).favoriteStudentDao()
+        )
+    }
+
+    val locationRepository = remember {
+        DefaultLocationRepository(
+            context = context.applicationContext,
+            client = LocationServices.getFusedLocationProviderClient(
+                context.applicationContext
+            )
         )
     }
 
@@ -77,6 +90,7 @@ fun NavigationLabApp() {
                 onStudentClick = { id -> navController.navigate(Routes.detail(id)) },
                 onRetry = homeViewModel::retry,
                 onOpenFavorites = { navController.navigate(Routes.FAVORITES) },
+                onOpenLocation = { navController.navigate(Routes.LOCATION) },
                 onOpenProfile = { navController.navigate(Routes.PROFILE) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) }
             )
@@ -122,6 +136,23 @@ fun NavigationLabApp() {
             FavoritesScreen(
                 favorites = favorites,
                 onStudentClick = { id -> navController.navigate(Routes.detail(id)) },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        // Location Destination
+        composable(Routes.LOCATION) {
+
+            val locationViewModel: LocationViewModel = viewModel(
+                factory = LocationViewModel.factory(locationRepository)
+            )
+
+            val locationUiState by locationViewModel.uiState.collectAsStateWithLifecycle()
+
+            LocationScreen(
+                uiState = locationUiState,
+                onRefresh = locationViewModel::refreshLocation,
+                onPermissionDenied = locationViewModel::onPermissionDenied,
                 onBack = { navController.popBackStack() }
             )
         }

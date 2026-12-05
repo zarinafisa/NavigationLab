@@ -22,6 +22,7 @@ fun HomeScreen(
     onStudentClick: (Int) -> Unit,
     onRetry: () -> Unit,
     onOpenFavorites: () -> Unit,
+    onOpenLocation: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenAbout: () -> Unit
 ) {
@@ -95,6 +96,7 @@ fun HomeScreen(
         }
 
         Button(onClick = onOpenFavorites) { Text("Buka Favorit") }
+        Button(onClick = onOpenLocation) { Text("Buka Lokasi") }
         OutlinedButton(onClick = onOpenProfile) { Text("Buka Profile") }
         OutlinedButton(onClick = onOpenAbout) { Text("Buka About") }
     }
